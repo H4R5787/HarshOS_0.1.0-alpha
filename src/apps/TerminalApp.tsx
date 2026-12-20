@@ -282,7 +282,7 @@ export const TerminalApp: React.FC<TerminalAppProps> = ({
 
       {/* Quick command strip */}
       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0e131c] border-t border-slate-800/80 overflow-x-auto os-scroll shrink-0">
-        {['neofetch', 'ls -l', 'ps', 'free', 'df', 'cat /etc/motd', 'open /home/harsh/Documents/welcome.md', 'help'].map((c) => (
+        {['about', 'skills', 'projects', 'experience', 'certs', 'contact', 'neofetch', 'open portfolio', 'open arcade', 'ls -l', 'help'].map((c) => (
           <button
             key={c}
             type="button"

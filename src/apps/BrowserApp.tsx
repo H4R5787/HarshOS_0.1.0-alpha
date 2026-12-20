@@ -65,8 +65,9 @@ interface BrowserTab {
 
 const BOOKMARKS = [
   { label: 'Start', url: 'harsh://start' },
+  { label: 'GitHub', url: 'https://github.com/H4R5787' },
+  { label: 'VirusGuard', url: 'https://virusguard.up.railway.app/' },
   { label: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Operating_system' },
-  { label: 'Example', url: 'https://example.com' },
   { label: 'Rust', url: 'https://www.rust-lang.org' },
   { label: 'Docs', url: 'harsh://docs' },
 ];
@@ -529,19 +530,27 @@ export const BrowserApp: React.FC<BrowserAppProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => loadAddress(activeTab.id, 'https://en.wikipedia.org/wiki/Operating_system')}
+                onClick={() => onOpenApp('portfolio')}
                 className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#141b27] text-left hover:border-sky-500/60 transition-colors cursor-pointer"
               >
-                <div className="font-semibold text-sm">Wikipedia: Operating Systems</div>
-                <div className="text-xs text-slate-500 mt-1">Read live articles right in HarshOS.</div>
+                <div className="font-semibold text-sm">About Harsh Vishwakarma</div>
+                <div className="text-xs text-slate-500 mt-1">Portfolio, TCS experience, projects, certs & resume.</div>
               </button>
               <button
                 type="button"
-                onClick={() => loadAddress(activeTab.id, 'https://www.rust-lang.org')}
+                onClick={() => onOpenApp('arcade')}
                 className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#141b27] text-left hover:border-sky-500/60 transition-colors cursor-pointer"
               >
-                <div className="font-semibold text-sm">Rust Language</div>
-                <div className="text-xs text-slate-500 mt-1">Official Rust website via live reader.</div>
+                <div className="font-semibold text-sm">Arcade Mini-Games</div>
+                <div className="text-xs text-slate-500 mt-1">Play Snake, Tic-Tac-Toe, Memory & Reaction Test.</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => loadAddress(activeTab.id, 'https://github.com/H4R5787')}
+                className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#141b27] text-left hover:border-sky-500/60 transition-colors cursor-pointer"
+              >
+                <div className="font-semibold text-sm">GitHub (@H4R5787)</div>
+                <div className="text-xs text-slate-500 mt-1">HarshOS, VirusGuard, StudyMate & Python OS Simulator.</div>
               </button>
               <button
                 type="button"
@@ -549,15 +558,7 @@ export const BrowserApp: React.FC<BrowserAppProps> = ({
                 className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#141b27] text-left hover:border-sky-500/60 transition-colors cursor-pointer"
               >
                 <div className="font-semibold text-sm">Downloads Folder</div>
-                <div className="text-xs text-slate-500 mt-1">Open saved web pages and exported files.</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => loadAddress(activeTab.id, 'harsh://docs')}
-                className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#141b27] text-left hover:border-sky-500/60 transition-colors cursor-pointer"
-              >
-                <div className="font-semibold text-sm">HarshOS Guide</div>
-                <div className="text-xs text-slate-500 mt-1">Keyboard shortcuts and browser tips.</div>
+                <div className="text-xs text-slate-500 mt-1">Open saved web pages, resume & exported files.</div>
               </button>
             </div>
           </div>

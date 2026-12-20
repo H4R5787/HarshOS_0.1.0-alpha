@@ -3,6 +3,7 @@ import wallpaperDaylight from '../assets/images/wallpaper_harsh_daylight_1797782
 import wallpaperDunes from '../assets/images/wallpaper_harsh_dunes_1797782851521.jpg';
 
 export type AppId =
+  | 'portfolio'
   | 'files'
   | 'terminal'
   | 'editor'
@@ -12,6 +13,7 @@ export type AppId =
   | 'calculator'
   | 'calendar'
   | 'paint'
+  | 'arcade'
   | 'settings';
 
 export type SnapZone =
@@ -78,7 +80,7 @@ export const DEFAULT_OS_SETTINGS: OsSettings = {
   theme: 'dark',
   accent: 'blue',
   wallpaper: 'ridge',
-  displayName: 'Harsh',
+  displayName: 'Harsh Vishwakarma',
   username: 'harsh',
   lockPassword: '',
   brightness: 100,

@@ -1,6 +1,7 @@
 // Unified HarshOS kernel instance executing the 10-phase boot sequence
 // and a rich POSIX + HarshOS shell supporting 28+ real commands.
 
+import { HARSH_PROFILE } from '../os/profile';
 import { DeviceRegistry } from './devices';
 import { LinkedListHeap } from './heap';
 import { BitmapFrameAllocator, createMultibootInfo } from './memory';
@@ -47,6 +48,13 @@ export const HARSHOS_COMMANDS = [
   'history',
   'calc',
   'open',
+  'about',
+  'skills',
+  'projects',
+  'experience',
+  'certs',
+  'contact',
+  'resume',
   'reboot',
   'shutdown',
 ] as const;
@@ -325,9 +333,11 @@ export class HarshKernel {
         result = {
           lines: [
             out('HarshOS Shell (hsh) — Built-in Commands:'),
+            out('  Profile : about, skills, projects, experience, certs, contact, resume'),
             out('  Files   : ls [-l], cd, pwd, cat, mkdir, touch, rm, cp, mv, find, grep, wc, head, tail'),
             out('  System  : mem, free, df, cpu, ps, tasks, spawn, kill, devices, mount, uptime, neofetch'),
             out('  Shell   : echo, env, export, history, date, whoami, hostname, uname, calc, open, clear'),
+            out('  Apps    : open portfolio | arcade | files | browser | editor | monitor | notes | paint | settings'),
             out('  Power   : info, reboot, shutdown'),
             out('  Tips    : Use > or >> for redirection, && to chain commands, Tab to autocomplete.'),
           ],
@@ -346,7 +356,11 @@ export class HarshKernel {
         break;
 
       case 'whoami':
-        result = { lines: [out(session.env.USER || 'harsh')] };
+        result = {
+          lines: [
+            out(`${session.env.USER || 'harsh'} — ${HARSH_PROFILE.name} (${HARSH_PROFILE.role} @ ${HARSH_PROFILE.company})`),
+          ],
+        };
         break;
 
       case 'hostname':
@@ -738,10 +752,10 @@ export class HarshKernel {
         const info = [
           `${session.env.USER || 'harsh'}@${session.env.HOSTNAME || 'harshos'}`,
           '---------------------------',
+          `Owner: ${HARSH_PROFILE.name} (@${HARSH_PROFILE.githubHandle})`,
+          `Role: ${HARSH_PROFILE.role} @ TCS`,
           'OS: HarshOS Desktop 1.0 x86_64',
-          'Kernel: HarshOS 0.1.0-alpha',
           `Uptime: ${this.formatUptime()}`,
-          `Shell: hsh`,
           `Tasks: ${this.scheduler.getTasks().length} active`,
           `Memory: ${Math.floor(usedPhys / 1024 / 1024)} MiB / ${Math.floor(totalPhys / 1024 / 1024)} MiB`,
         ];
@@ -750,6 +764,89 @@ export class HarshKernel {
         };
         break;
       }
+
+      case 'about':
+        result = {
+          lines: [
+            out(`${HARSH_PROFILE.name} — ${HARSH_PROFILE.role}`, 'banner'),
+            out(`${HARSH_PROFILE.company} · ${HARSH_PROFILE.location}`),
+            out(HARSH_PROFILE.tagline),
+            out(''),
+            ...HARSH_PROFILE.bio.map((b) => out(b)),
+          ],
+        };
+        break;
+
+      case 'skills':
+        result = {
+          lines: [
+            out('Technical Skills', 'banner'),
+            ...HARSH_PROFILE.skills.flatMap((cat) => [
+              out(`  ${cat.category}:`, 'log-info'),
+              out(`    ${cat.items.join(' · ')}`),
+            ]),
+          ],
+        };
+        break;
+
+      case 'projects':
+        result = {
+          lines: [
+            out('Featured Projects', 'banner'),
+            ...HARSH_PROFILE.projects.flatMap((pr) => [
+              out(`  ${pr.title} [${pr.status}]`, 'log-info'),
+              out(`    ${pr.result}`),
+              out(`    Tech: ${pr.tech.join(', ')}${pr.liveUrl ? ` | Live: ${pr.liveUrl}` : ''}`),
+            ]),
+            out("Tip: run 'cat ~/projects/virusguard.txt' or 'open portfolio' for full details."),
+          ],
+        };
+        break;
+
+      case 'experience':
+        result = {
+          lines: [
+            out('Experience & Education', 'banner'),
+            ...HARSH_PROFILE.experience.flatMap((e) => [
+              out(`  ${e.org} — ${e.role}`, 'log-info'),
+              out(`    ${e.period} · ${e.location} (${e.type})`),
+              out(`    ${e.description}`),
+            ]),
+          ],
+        };
+        break;
+
+      case 'certs':
+        result = {
+          lines: [
+            out('Certifications & Honors', 'banner'),
+            ...HARSH_PROFILE.certifications.map((c) =>
+              out(`  [${c.date}] ${c.title} — ${c.issuer} (ID: ${c.credentialId})`),
+            ),
+            out(`  [Honor] ${HARSH_PROFILE.honor.title}`, 'log-info'),
+          ],
+        };
+        break;
+
+      case 'contact':
+        result = {
+          lines: [
+            out(`Contact — ${HARSH_PROFILE.name}`, 'banner'),
+            out(`  Email     : ${HARSH_PROFILE.email}`),
+            out(`  GitHub    : ${HARSH_PROFILE.githubUrl}`),
+            out(`  LinkedIn  : ${HARSH_PROFILE.linkedinUrl}`),
+            out(`  TryHackMe : ${HARSH_PROFILE.tryhackmeUrl}`),
+            out(`  Location  : ${HARSH_PROFILE.location}`),
+          ],
+        };
+        break;
+
+      case 'resume':
+        result = {
+          lines: [out('Opening /home/harsh/Documents/Harsh-Vishwakarma-Resume.md in Editor...')],
+          openFile: '/home/harsh/Documents/Harsh-Vishwakarma-Resume.md',
+        };
+        break;
 
       case 'calc': {
         if (!rest) {
@@ -768,7 +865,7 @@ export class HarshKernel {
         if (!args[0]) {
           result = { lines: [out('Usage: open <app|file>', 'error')] };
         } else {
-          const appNames = ['files', 'terminal', 'editor', 'monitor', 'browser', 'notes', 'calculator', 'calendar', 'paint', 'settings'];
+          const appNames = ['portfolio', 'arcade', 'files', 'terminal', 'editor', 'monitor', 'browser', 'notes', 'calculator', 'calendar', 'paint', 'settings'];
           const lower = args[0].toLowerCase();
           if (appNames.includes(lower)) {
             result = { lines: [out(`Opening ${lower}...`)], openApp: lower };

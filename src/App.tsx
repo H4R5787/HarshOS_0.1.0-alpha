@@ -11,6 +11,7 @@ import {
   Sun,
   Wifi,
 } from 'lucide-react';
+import { ArcadeApp } from './apps/ArcadeApp';
 import { BrowserApp } from './apps/BrowserApp';
 import { CalculatorApp } from './apps/CalculatorApp';
 import { CalendarApp } from './apps/CalendarApp';
@@ -19,6 +20,7 @@ import { FilesApp } from './apps/FilesApp';
 import { MonitorApp } from './apps/MonitorApp';
 import { NotesApp } from './apps/NotesApp';
 import { PaintApp } from './apps/PaintApp';
+import { PortfolioApp } from './apps/PortfolioApp';
 import { SettingsApp } from './apps/SettingsApp';
 import { TerminalApp } from './apps/TerminalApp';
 import { ConsoleLine, HarshKernel, PowerState } from './kernel/kernel';
@@ -255,7 +257,7 @@ export function App() {
     playSystemChime(settings.volume, 'notify');
     if (windows.length === 0) {
       openApp('terminal');
-      openApp('files');
+      openApp('portfolio');
     }
   };
 
@@ -351,6 +353,17 @@ export function App() {
   const renderAppContent = (win: WindowInstance) => {
     const bumped = () => setRevision((r) => r + 1);
     switch (win.appId) {
+      case 'portfolio':
+        return (
+          <PortfolioApp
+            kernel={kernel}
+            onKernelMutated={bumped}
+            onOpenApp={openApp}
+            onNotify={notify}
+          />
+        );
+      case 'arcade':
+        return <ArcadeApp />;
       case 'terminal':
         return (
           <TerminalApp
@@ -599,7 +612,7 @@ export function App() {
             </button>
             {sysMenuOpen && (
               <div className="absolute left-0 top-8 w-52 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/95 dark:bg-[#141a24]/95 backdrop-blur-xl shadow-2xl text-xs">
-                <button type="button" onClick={() => openApp('settings')} className="w-full px-3 py-1.5 text-left hover:bg-sky-600 hover:text-white cursor-pointer">About HarshOS</button>
+                <button type="button" onClick={() => openApp('portfolio')} className="w-full px-3 py-1.5 text-left hover:bg-sky-600 hover:text-white cursor-pointer">About Harsh</button>
                 <button type="button" onClick={() => openApp('settings')} className="w-full px-3 py-1.5 text-left hover:bg-sky-600 hover:text-white cursor-pointer">System Settings...</button>
                 <button type="button" onClick={() => openApp('monitor')} className="w-full px-3 py-1.5 text-left hover:bg-sky-600 hover:text-white cursor-pointer">System Monitor</button>
                 <div className="my-1 border-t border-slate-200 dark:border-slate-800" />

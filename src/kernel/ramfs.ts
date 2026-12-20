@@ -1,4 +1,5 @@
 // Expanded persistent POSIX-style RamFS / VFS for HarshOS Desktop Runtime
+import { generateResumeMarkdown, HARSH_PROFILE } from '../os/profile';
 
 export enum FileType {
   RegularFile = 'RegularFile',
@@ -47,7 +48,7 @@ interface SerializedInode {
 
 export const MAX_INODES = 512;
 export const MAX_FILE_SIZE = 256 * 1024;
-export const VFS_STORAGE_KEY = 'harshos_vfs_v2';
+export const VFS_STORAGE_KEY = 'harshos_vfs_v3';
 
 export function normalizePath(path: string, cwd = '/'): string {
   if (!path) return cwd;
@@ -313,18 +314,133 @@ export class VfsManager {
     makeDir('/home/harsh/Downloads');
     makeDir('/home/harsh/Pictures');
     makeDir('/home/harsh/Notes');
+    makeDir('/home/harsh/projects');
+    makeDir('/home/harsh/certifications');
 
     // System files from original HarshOS kernel
     makeFile(
       '/etc/motd',
-      'Welcome to HarshOS!\nA modular, bare-metal operating system built from scratch in Rust.\nNow running with a full desktop window manager and persistent virtual filesystem.\n',
+      `Welcome to HarshOS!
+Built by ${HARSH_PROFILE.name} (${HARSH_PROFILE.role} @ ${HARSH_PROFILE.company}).
+Type 'about', 'skills', 'projects', 'experience', 'certs', 'contact', or 'resume' in the terminal.
+`,
     );
     makeFile(
       '/etc/os-release',
-      'NAME="HarshOS"\nPRETTY_NAME="HarshOS Desktop 1.0 (x86_64)"\nVERSION="1.0.0"\nKERNEL="0.1.0-alpha"\nARCH="x86_64"\nHOME_URL="https://github.com/H4R5787/HarshOS"\n',
+      `NAME="HarshOS"
+PRETTY_NAME="HarshOS Desktop 1.0 (x86_64)"
+VERSION="1.0.0"
+KERNEL="0.1.0-alpha"
+ARCH="x86_64"
+AUTHOR="${HARSH_PROFILE.name} <${HARSH_PROFILE.email}>"
+HOME_URL="${HARSH_PROFILE.githubUrl}/HarshOS"
+`,
     );
     makeFile('/etc/hosts', '127.0.0.1   localhost harshos.local\n::1         localhost\n');
-    makeFile('/etc/passwd', 'root:x:0:0:root:/root:/bin/hsh\nharsh:x:1000:1000:Harsh:/home/harsh:/bin/hsh\n');
+    makeFile(
+      '/etc/passwd',
+      `root:x:0:0:root:/root:/bin/hsh\nharsh:x:1000:1000:${HARSH_PROFILE.name}:/home/harsh:/bin/hsh\n`,
+    );
+
+    // Harsh Vishwakarma portfolio files
+    makeFile(
+      '/home/harsh/about.txt',
+      [
+        `${HARSH_PROFILE.name} (@${HARSH_PROFILE.githubHandle})`,
+        `${HARSH_PROFILE.role} @ ${HARSH_PROFILE.company}`,
+        `Location : ${HARSH_PROFILE.location} (Hometown: ${HARSH_PROFILE.hometown})`,
+        `Tagline  : ${HARSH_PROFILE.tagline}`,
+        '',
+        ...HARSH_PROFILE.bio.map((p) => `${p}\n`),
+        'Stats:',
+        ...HARSH_PROFILE.stats.map((s) => `  - ${s.value} | ${s.label} — ${s.sub}`),
+        '',
+        'Core Interests:',
+        ...HARSH_PROFILE.interests.map((it) => `  - ${it.title}: ${it.description}`),
+      ].join('\n') + '\n',
+    );
+
+    makeFile(
+      '/home/harsh/skills.txt',
+      HARSH_PROFILE.skills
+        .map(
+          (cat) =>
+            `${cat.category}\n${'='.repeat(cat.category.length)}\n${cat.subtitle}\n  ${cat.items.join(' · ')}\n`,
+        )
+        .join('\n'),
+    );
+
+    makeFile(
+      '/home/harsh/experience.txt',
+      HARSH_PROFILE.experience
+        .map((exp) =>
+          [
+            `${exp.org} — ${exp.role}`,
+            `${exp.type} | ${exp.period} | ${exp.location}`,
+            exp.description,
+            ...exp.bullets.map((b) => `  - ${b}`),
+            `  Skills: ${exp.tags.join(', ')}`,
+            exp.url ? `  URL: ${exp.url}` : '',
+            '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        )
+        .join('\n'),
+    );
+
+    makeFile(
+      '/home/harsh/contact.txt',
+      [
+        `${HARSH_PROFILE.name}`,
+        `${HARSH_PROFILE.role} @ ${HARSH_PROFILE.company}`,
+        `Location  : ${HARSH_PROFILE.location}`,
+        `Email     : ${HARSH_PROFILE.email}`,
+        `GitHub    : ${HARSH_PROFILE.githubUrl}`,
+        `LinkedIn  : ${HARSH_PROFILE.linkedinUrl}`,
+        `TryHackMe : ${HARSH_PROFILE.tryhackmeUrl}`,
+      ].join('\n') + '\n',
+    );
+
+    makeFile('/home/harsh/Documents/Harsh-Vishwakarma-Resume.md', generateResumeMarkdown());
+
+    for (const pr of HARSH_PROFILE.projects) {
+      makeFile(
+        `/home/harsh/projects/${pr.slug}.txt`,
+        [
+          `${pr.title} [${pr.status}]`,
+          '='.repeat(Math.min(60, pr.title.length + pr.status.length + 3)),
+          '',
+          `Problem  : ${pr.problem}`,
+          `Approach : ${pr.approach}`,
+          `Result   : ${pr.result}`,
+          `Tech     : ${pr.tech.join(', ')}`,
+          pr.liveUrl ? `Live     : ${pr.liveUrl}` : '',
+          pr.githubUrl ? `GitHub   : ${pr.githubUrl}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n') + '\n',
+      );
+    }
+
+    for (const cert of HARSH_PROFILE.certifications) {
+      makeFile(
+        `/home/harsh/certifications/${cert.slug}.txt`,
+        [
+          cert.title,
+          `Issuer        : ${cert.issuer}`,
+          `Issued        : ${cert.date}`,
+          `Credential ID : ${cert.credentialId}`,
+          `Skills        : ${cert.skills.join(', ')}`,
+          `Verify        : ${cert.url}`,
+        ].join('\n') + '\n',
+      );
+    }
+
+    makeFile(
+      `/home/harsh/certifications/${HARSH_PROFILE.honor.slug}.txt`,
+      `${HARSH_PROFILE.honor.title}\n${HARSH_PROFILE.honor.description}\n`,
+    );
 
     // User documents and notes
     makeFile(

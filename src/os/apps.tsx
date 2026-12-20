@@ -5,11 +5,13 @@ import {
   Calendar,
   FileCode2,
   FolderOpen,
+  Gamepad2,
   Globe,
   Palette,
   Settings,
   StickyNote,
   Terminal,
+  User,
 } from 'lucide-react';
 import { AppId } from './types';
 
@@ -27,6 +29,18 @@ export interface AppDefinition {
 }
 
 export const APP_REGISTRY: AppDefinition[] = [
+  {
+    id: 'portfolio',
+    name: 'About Harsh',
+    description: 'Harsh Vishwakarma — Portfolio, Experience & Skills',
+    icon: User,
+    iconBg: 'bg-emerald-600 text-white',
+    defaultWidth: 960,
+    defaultHeight: 620,
+    minWidth: 560,
+    minHeight: 380,
+    showOnDesktop: true,
+  },
   {
     id: 'files',
     name: 'Files',
@@ -130,6 +144,18 @@ export const APP_REGISTRY: AppDefinition[] = [
     defaultHeight: 540,
     minWidth: 520,
     minHeight: 360,
+  },
+  {
+    id: 'arcade',
+    name: 'Arcade',
+    description: 'Play Snake, Tic-Tac-Toe, Memory Match & Reaction Test',
+    icon: Gamepad2,
+    iconBg: 'bg-slate-800 text-amber-400',
+    defaultWidth: 680,
+    defaultHeight: 540,
+    minWidth: 460,
+    minHeight: 400,
+    showOnDesktop: true,
   },
   {
     id: 'settings',
