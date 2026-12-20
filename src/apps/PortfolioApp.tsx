@@ -84,8 +84,8 @@ export const PortfolioApp: React.FC<PortfolioAppProps> = ({
 
   const handleDownloadPdf = async () => {
     const ok =
-      (await downloadUrlAsFile('/api/resume-pdf', 'Harsh_Vishwakarma_Cyber_Security.pdf')) ||
-      (await downloadUrlAsFile(HARSH_PROFILE.resumePdfUrl, 'Harsh_Vishwakarma_Cyber_Security.pdf'));
+      (await downloadUrlAsFile(HARSH_PROFILE.resumePdfUrl, 'Harsh_Vishwakarma_Cyber_Security.pdf')) ||
+      (await downloadUrlAsFile('/api/resume-pdf', 'Harsh_Vishwakarma_Cyber_Security.pdf'));
     if (ok) {
       onNotify('Resume PDF downloaded', 'Harsh_Vishwakarma_Cyber_Security.pdf');
     } else {

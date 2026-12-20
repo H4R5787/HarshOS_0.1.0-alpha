@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Download,
+  ExternalLink,
   Globe,
   Link2,
   Loader2,
@@ -58,6 +59,7 @@ interface BrowserTab {
   inputUrl: string;
   loading: boolean;
   error: string | null;
+  externalUrl: string | null;
   page: LoadedPage | null;
   searchResults: SearchResult[] | null;
   searchQuery: string | null;
@@ -81,10 +83,62 @@ function makeTab(idNum: number): BrowserTab {
     inputUrl: 'harsh://start',
     loading: false,
     error: null,
+    externalUrl: null,
     page: null,
     searchResults: null,
     searchQuery: null,
   };
+}
+
+async function searchWikipediaClient(query: string): Promise<SearchResult[]> {
+  const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&origin=*&srsearch=${encodeURIComponent(query)}&format=json&srlimit=10`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Wikipedia search unavailable');
+  const data = (await res.json()) as {
+    query?: { search?: Array<{ title: string; snippet: string }> };
+  };
+  return (data.query?.search || []).map((item) => ({
+    title: item.title,
+    url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/\s+/g, '_'))}`,
+    snippet: (item.snippet || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
+    source: 'en.wikipedia.org',
+  }));
+}
+
+async function browseWikipediaClient(rawUrl: string): Promise<LoadedPage | null> {
+  try {
+    const parsed = new URL(rawUrl);
+    if (!parsed.hostname.endsWith('.wikipedia.org') || !parsed.pathname.startsWith('/wiki/')) {
+      return null;
+    }
+    const slug = parsed.pathname.slice(6);
+    if (!slug) return null;
+    const summaryRes = await fetch(`https://${parsed.hostname}/api/rest_v1/page/summary/${slug}`);
+    if (!summaryRes.ok) return null;
+    const summary = (await summaryRes.json()) as {
+      title?: string;
+      description?: string;
+      extract?: string;
+      thumbnail?: { source?: string };
+    };
+    const blocks: BrowseBlock[] = [];
+    if (summary.thumbnail?.source) {
+      blocks.push({ type: 'img', src: summary.thumbnail.source, alt: summary.title || '' });
+    }
+    if (summary.extract) {
+      blocks.push({ type: 'p', text: summary.extract });
+    }
+    return {
+      url: rawUrl,
+      hostname: parsed.hostname,
+      title: summary.title || slug,
+      description: summary.description || '',
+      blocks,
+      links: [{ label: 'Read full article on Wikipedia', url: rawUrl }],
+    };
+  } catch {
+    return null;
+  }
 }
 
 function classifyInput(raw: string): { kind: 'internal' | 'url' | 'search'; value: string } {
@@ -158,50 +212,101 @@ export const BrowserApp: React.FC<BrowserAppProps> = ({
     if (classified.kind === 'search') {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(classified.value)}`);
-        const data = (await res.json()) as { results?: SearchResult[]; error?: string };
-        if (!res.ok) throw new Error(data.error || 'Search failed');
-        patchTab(tabId, {
-          title: `Search: ${classified.value}`,
-          loading: false,
-          page: null,
-          searchQuery: classified.value,
-          searchResults: data.results || [],
-          error: null,
-        });
-      } catch (err) {
-        patchTab(tabId, {
-          title: 'Search Error',
-          loading: false,
-          page: null,
-          searchResults: [],
-          searchQuery: classified.value,
-          error: err instanceof Error ? err.message : 'Unable to reach search service',
-        });
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (res.ok && isJson) {
+          const data = (await res.json()) as { results?: SearchResult[]; error?: string };
+          patchTab(tabId, {
+            title: `Search: ${classified.value}`,
+            loading: false,
+            page: null,
+            searchQuery: classified.value,
+            searchResults: data.results || [],
+            error: null,
+            externalUrl: null,
+          });
+          return;
+        }
+        throw new Error('Backend search unavailable');
+      } catch {
+        try {
+          const wikiResults = await searchWikipediaClient(classified.value);
+          patchTab(tabId, {
+            title: `Search: ${classified.value}`,
+            loading: false,
+            page: null,
+            searchQuery: classified.value,
+            searchResults: wikiResults,
+            error: null,
+            externalUrl: null,
+          });
+        } catch (err) {
+          patchTab(tabId, {
+            title: 'Search Error',
+            loading: false,
+            page: null,
+            searchResults: [],
+            searchQuery: classified.value,
+            error: err instanceof Error ? err.message : 'Unable to reach search service',
+            externalUrl: `https://duckduckgo.com/?q=${encodeURIComponent(classified.value)}`,
+          });
+        }
       }
       return;
     }
 
     try {
       const res = await fetch(`/api/browse?url=${encodeURIComponent(classified.value)}`);
-      const data = (await res.json()) as LoadedPage & { error?: string };
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not load page');
-      patchTab(tabId, {
-        title: data.title || data.hostname || classified.value,
-        inputUrl: data.url || classified.value,
-        loading: false,
-        page: data,
-        searchResults: null,
-        searchQuery: null,
-        error: null,
-      });
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      if (isJson) {
+        const data = (await res.json()) as LoadedPage & { error?: string };
+        if (!res.ok || data.error) {
+          patchTab(tabId, {
+            title: 'Load Failed',
+            loading: false,
+            page: null,
+            searchResults: null,
+            searchQuery: null,
+            error: data.error || 'Could not load page',
+            externalUrl: classified.value,
+          });
+          return;
+        }
+        patchTab(tabId, {
+          title: data.title || data.hostname || classified.value,
+          inputUrl: data.url || classified.value,
+          loading: false,
+          page: data,
+          searchResults: null,
+          searchQuery: null,
+          error: null,
+          externalUrl: null,
+        });
+        return;
+      }
+      const wikiPage = await browseWikipediaClient(classified.value);
+      if (wikiPage) {
+        patchTab(tabId, {
+          title: wikiPage.title,
+          inputUrl: wikiPage.url,
+          loading: false,
+          page: wikiPage,
+          searchResults: null,
+          searchQuery: null,
+          error: null,
+          externalUrl: null,
+        });
+        return;
+      }
+      throw new Error('This site opens externally when hosted statically on GitHub Pages.');
     } catch (err) {
       patchTab(tabId, {
-        title: 'Load Failed',
+        title: 'Open Externally',
         loading: false,
         page: null,
         searchResults: null,
         searchQuery: null,
         error: err instanceof Error ? err.message : 'Network request failed',
+        externalUrl: classified.value,
       });
     }
   };
@@ -373,13 +478,25 @@ export const BrowserApp: React.FC<BrowserAppProps> = ({
           <div className="max-w-lg mx-auto px-6 py-14 text-center space-y-3">
             <div className="text-base font-semibold text-rose-500">Unable to load page</div>
             <p className="text-xs text-slate-500 dark:text-slate-400">{activeTab.error}</p>
-            <button
-              type="button"
-              onClick={() => loadAddress(activeTab.id, activeTab.inputUrl, false)}
-              className="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer"
-            >
-              Try Again
-            </button>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => loadAddress(activeTab.id, activeTab.inputUrl, false)}
+                className="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer"
+              >
+                Try Again
+              </button>
+              {activeTab.externalUrl && (
+                <a
+                  href={activeTab.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium"
+                >
+                  Open in New Tab <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
           </div>
         ) : activeTab.searchResults !== null ? (
           <div className="max-w-2xl mx-auto px-6 py-6 space-y-5">

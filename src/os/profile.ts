@@ -12,7 +12,7 @@ export const HARSH_PROFILE = {
   githubUrl: 'https://github.com/H4R5787',
   linkedinUrl: 'https://www.linkedin.com/in/harsh-vishwakarma-b88ab4410/',
   tryhackmeUrl: 'https://tryhackme.com/p/H4R5787?tab=yearly-activity',
-  resumePdfUrl: '/assets/aistudio/Harsh_Vishwakarma_Cyber_Security_20_12_2026_496befb8.pdf',
+  resumePdfUrl: `${import.meta.env.BASE_URL}assets/aistudio/Harsh_Vishwakarma_Cyber_Security_20_12_2026_496befb8.pdf`,
   tagline: 'I break things on purpose, then build the fix.',
   lede: 'Harsh Vishwakarma — Cyber Security & Application Security at Tata Consultancy Services (TCS), working on application security testing for enterprise banking & financial applications.',
   bio: [
