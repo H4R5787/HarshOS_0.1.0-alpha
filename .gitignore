@@ -1,0 +1,10 @@
+/target
+**/*.rs.bk
+Cargo.lock
+*.bin
+*.iso
+*.img
+.vscode/
+.idea/
+*.swp
+*~

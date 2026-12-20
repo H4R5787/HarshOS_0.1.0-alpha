@@ -1,0 +1,5 @@
+{
+  "name": "HarshOS",
+  "description": "Interactive browser runtime and kernel console for HarshOS — a modular x86_64 bare-metal operating system framework ported from Rust.",
+  "requestFramePermissions": []
+}
