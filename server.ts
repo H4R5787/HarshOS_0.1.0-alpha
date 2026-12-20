@@ -1,5 +1,6 @@
 import express from 'express';
 import dns from 'node:dns/promises';
+import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const MAX_REDIRECTS = 5;
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -323,10 +324,30 @@ async function runWebSearch(query: string): Promise<SearchResult[]> {
 
 async function startServer() {
   const app = express();
-  app.set('trust proxy', true);
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, os: 'HarshOS' });
+    res.json({ ok: true, os: 'HarshOS', uptime: Math.round(process.uptime()) });
+  });
+
+  app.get('/api/resume-pdf', (_req, res) => {
+    const rel = path.join('assets', 'aistudio', 'Harsh_Vishwakarma_Cyber_Security_20_12_2026_496befb8.pdf');
+    const candidates = [path.resolve(__dirname, 'dist', rel), path.resolve(__dirname, 'public', rel)];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) {
+      res.status(404).json({ error: 'Resume PDF not found' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="Harsh_Vishwakarma_Cyber_Security.pdf"');
+    res.sendFile(filePath);
   });
 
   app.get('/api/search', async (req, res) => {
@@ -400,7 +421,11 @@ async function startServer() {
     }
   });
 
-  const isProd = process.env.NODE_ENV === 'production';
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API route not found' });
+  });
+
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -410,15 +435,31 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    const indexHtml = path.join(distDir, 'index.html');
+    if (!fs.existsSync(indexHtml)) {
+      console.error(`Missing production build at ${indexHtml}. Run "npm run build" first.`);
+      process.exit(1);
+    }
+    app.use(express.static(distDir, { maxAge: '1d' }));
     app.get(/.*/, (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(indexHtml);
     });
   }
 
-  app.listen(PORT, HOST, () => {
-    console.log(`HarshOS server listening on http://${HOST}:${PORT}`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`HarshOS server (${isProd ? 'production' : 'development'}) listening on http://${HOST}:${PORT}`);
   });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, shutting down HarshOS server...`);
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 startServer();

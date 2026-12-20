@@ -48,7 +48,7 @@ interface SerializedInode {
 
 export const MAX_INODES = 512;
 export const MAX_FILE_SIZE = 256 * 1024;
-export const VFS_STORAGE_KEY = 'harshos_vfs_v3';
+export const VFS_STORAGE_KEY = 'harshos_vfs_v5';
 
 export function normalizePath(path: string, cwd = '/'): string {
   if (!path) return cwd;

@@ -24,6 +24,7 @@ const MIME_BY_EXT: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   svg: 'image/svg+xml;charset=utf-8',
+  pdf: 'application/pdf',
 };
 
 export function sanitizeFilename(rawName: string, fallbackExt = 'txt'): string {
@@ -82,4 +83,24 @@ export function saveToDownloads(
     triggerHostDownload(safeName, content);
   }
   return { ok, path: fullPath, name: safeName };
+}
+
+export async function downloadUrlAsFile(url: string, filename: string): Promise<boolean> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return false;
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = sanitizeFilename(filename, 'pdf');
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+    return true;
+  } catch {
+    return false;
+  }
 }

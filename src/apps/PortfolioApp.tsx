@@ -17,7 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import { HarshKernel } from '../kernel/kernel';
-import { saveToDownloads } from '../os/downloads';
+import { downloadUrlAsFile, saveToDownloads } from '../os/downloads';
 import { generateResumeMarkdown, HARSH_PROFILE } from '../os/profile';
 import { AppId } from '../os/types';
 
@@ -82,6 +82,17 @@ export const PortfolioApp: React.FC<PortfolioAppProps> = ({
     }
   };
 
+  const handleDownloadPdf = async () => {
+    const ok =
+      (await downloadUrlAsFile('/api/resume-pdf', 'Harsh_Vishwakarma_Cyber_Security.pdf')) ||
+      (await downloadUrlAsFile(HARSH_PROFILE.resumePdfUrl, 'Harsh_Vishwakarma_Cyber_Security.pdf'));
+    if (ok) {
+      onNotify('Resume PDF downloaded', 'Harsh_Vishwakarma_Cyber_Security.pdf');
+    } else {
+      onNotify('Download failed', 'Could not download resume PDF.');
+    }
+  };
+
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(HARSH_PROFILE.email);
@@ -136,8 +147,16 @@ export const PortfolioApp: React.FC<PortfolioAppProps> = ({
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
           <button
             type="button"
-            onClick={handleDownloadResume}
+            onClick={() => void handleDownloadPdf()}
             className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-xs font-semibold cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Resume (.pdf)
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadResume}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-800 text-xs font-medium cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Resume (.md)
@@ -176,11 +195,11 @@ export const PortfolioApp: React.FC<PortfolioAppProps> = ({
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={handleDownloadResume}
+                    onClick={() => void handleDownloadPdf()}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Download Resume
+                    Download Resume (PDF)
                   </button>
                   <button
                     type="button"

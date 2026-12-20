@@ -8,3 +8,8 @@ Cargo.lock
 .idea/
 *.swp
 *~
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
