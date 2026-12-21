@@ -2,7 +2,7 @@ name: Deploy HarshOS to GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'master']
   workflow_dispatch:
 
 permissions:
@@ -30,13 +30,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build for GitHub Pages
-        run: |
-          if [ "${{ github.event.repository.name }}" = "${{ github.repository_owner }}.github.io" ]; then
-            export VITE_BASE_PATH="/"
-          else
-            export VITE_BASE_PATH="/${{ github.event.repository.name }}/"
-          fi
-          npm run build
+        run: npm run build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
