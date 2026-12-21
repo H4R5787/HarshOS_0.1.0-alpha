@@ -30,7 +30,14 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build for GitHub Pages
-        run: npm run build
+        run: |
+          if [ "${{ github.event.repository.name }}" = "${{ github.repository_owner }}.github.io" ]; then
+            export VITE_BASE_PATH="/"
+          else
+            export VITE_BASE_PATH="/${{ github.event.repository.name }}/"
+          fi
+          npm run build
+          cp dist/index.html dist/404.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
